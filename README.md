@@ -12,6 +12,4 @@ npm run android
 
 ## Build
 
-```bash
-eas build -p android --profile preview
-```
+Run the **Build APK** workflow (GitHub Actions). The APK is published to the `builds/personal-showcase` release.

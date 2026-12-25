@@ -1,48 +1,35 @@
-import { useRef } from 'react';
-import { Animated, Pressable, StyleSheet, Text } from 'react-native';
-import { fontFamily, tokens } from '../util/tokens';
+import { Pressable, StyleSheet, Text } from 'react-native';
+import { fonts, radius, space, useColors } from '../util/theme';
 
 type AppButtonProps = {
   title: string;
   onPress: () => void;
-  variant?: 'primary' | 'secondary';
+  variant?: 'primary' | 'tonal' | 'text' | 'danger';
 };
 
 export default function AppButton({ title, onPress, variant = 'primary' }: AppButtonProps) {
-  const scale = useRef(new Animated.Value(1)).current;
-
-  const pressIn = () =>
-    Animated.timing(scale, { toValue: 0.95, duration: 125, useNativeDriver: true }).start();
-
-  const pressOut = () =>
-    Animated.timing(scale, { toValue: 1, duration: 125, useNativeDriver: true }).start();
+  const c = useColors();
+  const fill = { primary: c.accent, tonal: c.accentSoft, text: 'transparent', danger: c.badSoft }[variant];
+  const ink = { primary: c.onAccent, tonal: c.accentText, text: c.accentText, danger: c.bad }[variant];
 
   return (
-    <Pressable onPress={onPress} onPressIn={pressIn} onPressOut={pressOut}>
-      <Animated.View style={[styles.base, variant === 'primary' ? styles.primary : styles.secondary, { transform: [{ scale }] }]}>
-        <Text style={styles.label}>{title}</Text>
-      </Animated.View>
+    <Pressable onPress={onPress} hitSlop={4}
+      style={({ pressed }) => [styles.base, { backgroundColor: fill, opacity: pressed ? 0.75 : 1 }]}>
+      <Text style={[styles.label, { color: ink }]}>{title}</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   base: {
-    borderRadius: tokens.radiusMd,
-    paddingVertical: tokens.space5,
-    paddingHorizontal: tokens.space10,
+    height: 40,
+    borderRadius: radius.md,
+    paddingHorizontal: space.lg + space.xs,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  primary: {
-    backgroundColor: tokens.accent,
-  },
-  secondary: {
-    backgroundColor: tokens.altBackgroundNeutral,
-  },
   label: {
-    color: tokens.foreground,
-    fontSize: tokens.fontSizeBase,
-    fontFamily,
+    fontSize: 14,
+    fontFamily: fonts.label,
   },
 });

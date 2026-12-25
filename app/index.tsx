@@ -1,20 +1,22 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import MasonryList from '@react-native-seoul/masonry-list';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import * as ImagePicker from 'expo-image-picker';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEffect, useState } from 'react';
 import {
-  Image, Modal, Platform,
+  Image, Platform,
   Pressable,
   SafeAreaView, StatusBar, StyleSheet,
-  Text, TextInput,
+  Text,
   useWindowDimensions, View
 } from 'react-native';
 import AppButton from '../components/AppButton';
+import AppDialog from '../components/AppDialog';
 import MediaElement from '../components/element';
 import { Media } from '../util/constants';
-import { fontFamily, tokens } from '../util/tokens';
+import { fonts, radius, space, useColors } from '../util/theme';
 
 const MEDIA_KEY = '@MyPhotoGallery:mediaItems';
 
@@ -60,6 +62,7 @@ type FullscreenElementProps = {
 }
 function FullscreenElement({item}: FullscreenElementProps) {
   const {width, height} = useWindowDimensions();
+  const c = useColors();
   const [rotate, setRotate] = useState<boolean>(item.type !== 'image');
 
   useEffect(() => {
@@ -82,19 +85,25 @@ function FullscreenElement({item}: FullscreenElementProps) {
     player.play();
   });
 
+  const rotateButton = (
+    <Pressable style={[styles.fullscreenRotate, {backgroundColor: c.surfaceRaised}]} onPress={() => {setRotate(!rotate)}}>
+      <MaterialIcons name="refresh" size={24} color={c.ink} />
+    </Pressable>
+  );
+
   switch (item.type) {
     case 'image':
       return <>
         <Image source={{uri: item.uri}} style={styles.media} resizeMode="contain" />
-        <Text style={styles.fullscreenRotate} onPress={() => {setRotate(!rotate)}}>&#8635;</Text>
+        {rotateButton}
       </>
     default:
       return <>
         <View style={styles.media}>
-          <VideoView style={[styles.media, {zIndex: tokens.zTray}]} player={player} contentFit='contain' nativeControls={false} />
+          <VideoView style={[styles.media, {zIndex: 50}]} player={player} contentFit='contain' nativeControls={false} />
         </View>
-        <Text style={styles.fullscreenRotate} onPress={() => {setRotate(!rotate)}}>&#8635;</Text>
-        <View style={{zIndex: tokens.zModal, width, height, position: 'absolute'}}></View>
+        {rotateButton}
+        <View style={{zIndex: 100, width, height, position: 'absolute'}}></View>
       </>
   }
 };
@@ -104,6 +113,7 @@ export default function HomeScreen() {
   const [showWebsite, setShowWebsite] = useState<boolean>(false);
   const [website, setWebsite] = useState<string>("");
   const [fullscreenItem, setFullscreenItem] = useState<Media | null>(null);
+  const c = useColors();
 
   useEffect(() => {
     const fetchStoredMedia = async () => {
@@ -137,9 +147,13 @@ export default function HomeScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.AndroidSafeArea}>
-      <View style={[styles.modalButtonContainer, {justifyContent: 'center'}]}>
-        <AppButton onPress={() => setShowWebsite(true)} title='Website' />
+    <SafeAreaView style={[styles.AndroidSafeArea, {backgroundColor: c.bg}]}>
+      <View style={styles.topBar}>
+        <Image source={require('../assets/images/icon.png')} style={styles.appMark} />
+        <Text style={[styles.title, {color: c.ink}]}>Personal Showcase</Text>
+      </View>
+      <View style={styles.actions}>
+        <AppButton onPress={() => setShowWebsite(true)} title='Website' variant='tonal' />
         <AppButton onPress={pickMedia} title='Image/Video' />
       </View>
       <MasonryList data={mediaItems} numColumns={2} keyExtractor={(item) => item.uri}
@@ -148,60 +162,67 @@ export default function HomeScreen() {
           setMediaItems={setMediaItems} setFullscreenItem={setFullscreenItem} saveMediaItems={saveMediaItems} />}
       />
       {fullscreenItem && (
-        <Pressable onPress={() => setFullscreenItem(null)} style={styles.fullScreenContainer}>
+        <Pressable onPress={() => setFullscreenItem(null)} style={[styles.fullScreenContainer, {backgroundColor: c.bg}]}>
           <FullscreenElement item={fullscreenItem} />
         </Pressable>
       )}
-      <Modal animationType="fade" transparent={true} visible={showWebsite}
-        onRequestClose={() => setShowWebsite(false)}>
-        <View style={styles.centeredView}>
-          <View style={styles.modalView}>
-            <TextInput style={styles.websiteInput} value={website} onChangeText={setWebsite} />
-            <View style={styles.modalButtonContainer}>
-              <AppButton title='Add' onPress={() => {
-                let websiteUri = website;
-                if (!websiteUri.includes("http")) {
-                  websiteUri = "https://" + websiteUri;
-                }
-                const newWebsite: Media = {
-                  uri: websiteUri, type: 'website',
-                  width: 100,
-                  height: 100,
-                  rotation: 0,
-                  id: Date.now().toString() + Math.random().toString(),
-                };
-                console.log('Added website:', newWebsite);
-                const updatedMediaItems = [...mediaItems, newWebsite];
-                setMediaItems(updatedMediaItems);
-                saveMediaItems(updatedMediaItems);
-                setShowWebsite(false);
-              }} />
-              <AppButton onPress={() => setShowWebsite(false)} title='Cancel' variant='secondary' />
-            </View>
-          </View>
-        </View>
-      </Modal>
+      <AppDialog visible={showWebsite} onClose={() => setShowWebsite(false)}
+        input={{value: website, onChangeText: setWebsite, autoCapitalize: 'none', keyboardType: 'url'}}>
+        <AppButton onPress={() => setShowWebsite(false)} title='Cancel' variant='text' />
+        <AppButton title='Add' onPress={() => {
+          let websiteUri = website;
+          if (!websiteUri.includes("http")) {
+            websiteUri = "https://" + websiteUri;
+          }
+          const newWebsite: Media = {
+            uri: websiteUri, type: 'website',
+            width: 100,
+            height: 100,
+            rotation: 0,
+            id: Date.now().toString() + Math.random().toString(),
+          };
+          console.log('Added website:', newWebsite);
+          const updatedMediaItems = [...mediaItems, newWebsite];
+          setMediaItems(updatedMediaItems);
+          saveMediaItems(updatedMediaItems);
+          setShowWebsite(false);
+        }} />
+      </AppDialog>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   AndroidSafeArea: {
-    margin: 0,
-    padding: 0,
-    display: 'flex',
     flex: 1,
     paddingTop: Platform.OS === "android" ? StatusBar.currentHeight : 0,
-    backgroundColor: tokens.background,
+  },
+  topBar: {
+    height: 56,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    paddingHorizontal: space.lg,
+  },
+  appMark: {
+    width: 32,
+    height: 32,
+    borderRadius: radius.md,
+  },
+  title: {
+    fontSize: 20,
+    fontFamily: fonts.title,
+  },
+  actions: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: space.sm,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.xs,
   },
   gridContainer: {
     width: '100%',
-    marginVertical: tokens.space6,
-  },
-  mediaContainer: {
-    margin: tokens.space3,
-    borderRadius: tokens.radiusSm,
-    overflow: 'hidden',
+    marginVertical: space.sm,
   },
   media: {
     width: '100%',
@@ -209,56 +230,19 @@ const styles = StyleSheet.create({
   },
   fullScreenContainer: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: tokens.background,
     justifyContent: 'center',
     alignItems: 'center',
-    zIndex: tokens.zModal,
+    zIndex: 100,
   },
   fullscreenRotate: {
     position: 'absolute',
-    top: (Platform.OS === 'android' ? (StatusBar.currentHeight ?? 0) : 0) + tokens.space8,
-    left: tokens.space6,
-    paddingBottom: tokens.space6,
-    height: 56,
-    width: 56,
-    borderRadius: tokens.radiusLg,
-    backgroundColor: tokens.altBackgroundNeutral,
-    fontSize: 32,
-    fontFamily,
-    color: tokens.foreground,
-    zIndex: tokens.zTooltipDesc,
-    textAlign: 'center',
-    textAlignVertical: 'center',
-  },
-  modalButtonContainer: {
-    flexDirection: 'row',
-    width: '100%',
-    gap: tokens.space11,
-  },
-  websiteInput: {
-    color: tokens.foreground,
-    backgroundColor: tokens.altBackgroundNeutral,
-    width: 200,
-    borderRadius: tokens.radiusLg,
-    marginBottom: tokens.space8,
-    fontSize: tokens.fontSizeMd,
-    fontFamily,
-    borderWidth: 1,
-    borderColor: tokens.foreground,
-    paddingHorizontal: tokens.space5,
-  },
-  centeredView: {
-    flex: 1,
+    top: (Platform.OS === 'android' ? (StatusBar.currentHeight ?? 0) : 0) + space.lg,
+    left: space.md,
+    height: 48,
+    width: 48,
+    borderRadius: 24,
+    alignItems: 'center',
     justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: 'rgba(0,0,0,0.5)',
-  },
-  modalView: {
-    backgroundColor: tokens.background,
-    borderRadius: tokens.radiusLg,
-    alignItems: 'center',
-    padding: tokens.space11,
-    borderWidth: 2,
-    borderColor: tokens.foreground,
+    zIndex: 200,
   },
 });

@@ -1,11 +1,12 @@
 import * as VideoThumbnails from 'expo-video-thumbnails';
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Image, Modal, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { Animated, Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import AppButton from './AppButton';
+import AppDialog from './AppDialog';
 import { Media } from '../util/constants';
-import { fontFamily, tokens } from '../util/tokens';
+import { fonts, radius, space, useColors } from '../util/theme';
 
 
 type MediaElementProps = {
@@ -24,6 +25,7 @@ export default function MediaElement({index, item, mediaItems, setMediaItems, sa
   const [videoThumbnail, setVideoThumbnail] = useState<string | null>(null);
   const scale = useRef(new Animated.Value(1)).current;
   const router = useRouter();
+  const c = useColors();
 
   const itemWidth = item.rotation === 0 ? item.width : item.height;
   const itemHeight = item.rotation === 0 ? item.height : item.width;
@@ -61,9 +63,9 @@ export default function MediaElement({index, item, mediaItems, setMediaItems, sa
         return (videoThumbnail ?
           <>
             <Image source={{uri: videoThumbnail}} style={styles.media} resizeMode='contain' />
-            <Text style={{position: 'absolute', color: tokens.foreground, backgroundColor: tokens.altBackgroundNeutral, paddingHorizontal: tokens.space1, fontSize: tokens.fontSizeXs, fontFamily}}>Video</Text>
+            <Text style={[styles.videoTag, {color: c.ink, backgroundColor: c.surfaceRaised}]}>Video</Text>
           </>
-          : <View style={[styles.media, {backgroundColor: tokens.altBackgroundNeutral}]}></View>)
+          : <View style={[styles.media, {backgroundColor: c.surface}]}></View>)
     }
   }
 
@@ -97,7 +99,7 @@ export default function MediaElement({index, item, mediaItems, setMediaItems, sa
 
   return (
     <Pressable
-      style={[styles.mediaContainer, {height: (screenWidth/2 - 10) * itemHeight/itemWidth}]}
+      style={[styles.mediaContainer, {backgroundColor: c.surface, height: (screenWidth/2 - 10) * itemHeight/itemWidth}]}
       onLongPress={() => { setShowElementModal(true) }}
       onPress={() => {
         if (item.type === 'website') {
@@ -111,69 +113,41 @@ export default function MediaElement({index, item, mediaItems, setMediaItems, sa
       <Animated.View style={{flex: 1, transform: [{scale}]}}>
         {displayMedia()}
       </Animated.View>
-      <Modal animationType="fade" transparent={true} visible={showElementModal}
-        onRequestClose={() => setShowElementModal(false)}>
-        <View style={styles.centeredView}>
-          <View style={styles.modalView}>
-            <TextInput value={order} onChangeText={setOrder} style={styles.websiteInput}  />
-            <View style={styles.modalButtonContainer}>
-              <AppButton title='Delete' variant='secondary' onPress={() => {
-                deleteItem();
-                setShowElementModal(false);
-              }} />
-              <AppButton title='Reorder' onPress={() => {
-                handleReorder();
-                setShowElementModal(false);
-              }} />
-              <AppButton onPress={() => { setShowElementModal(false) }} title='Cancel' variant='secondary' />
-            </View>
-          </View>
-        </View>
-      </Modal>
+      <AppDialog visible={showElementModal} onClose={() => setShowElementModal(false)}
+        input={{value: order, onChangeText: setOrder, keyboardType: 'number-pad'}}>
+        <AppButton title='Delete' variant='danger' onPress={() => {
+          deleteItem();
+          setShowElementModal(false);
+        }} />
+        <AppButton onPress={() => { setShowElementModal(false) }} title='Cancel' variant='text' />
+        <AppButton title='Reorder' onPress={() => {
+          handleReorder();
+          setShowElementModal(false);
+        }} />
+      </AppDialog>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   mediaContainer: {
-    margin: tokens.space3,
-    borderRadius: tokens.radiusSm,
+    margin: space.xs,
+    borderRadius: radius.lg,
     overflow: 'hidden',
   },
   media: {
     width: '100%',
     height: '100%',
-    borderRadius: tokens.radiusSm,
+    borderRadius: radius.lg,
   },
-  modalButtonContainer: {
-    flexDirection: 'row',
-    width: '100%',
-    gap: tokens.space11,
-  },
-  websiteInput: {
-    color: tokens.foreground,
-    backgroundColor: tokens.altBackgroundNeutral,
-    width: 200,
-    borderRadius: tokens.radiusLg,
-    marginBottom: tokens.space8,
-    fontSize: tokens.fontSizeMd,
-    fontFamily,
-    borderWidth: 1,
-    borderColor: tokens.foreground,
-    paddingHorizontal: tokens.space5,
-  },
-  centeredView: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: 'rgba(0,0,0,0.5)',
-  },
-  modalView: {
-    backgroundColor: tokens.background,
-    borderRadius: tokens.radiusLg,
-    alignItems: 'center',
-    padding: tokens.space11,
-    borderWidth: 2,
-    borderColor: tokens.foreground,
+  videoTag: {
+    position: 'absolute',
+    top: space.xs,
+    left: space.xs,
+    paddingHorizontal: space.sm,
+    borderRadius: radius.md,
+    fontSize: 12,
+    lineHeight: 20,
+    fontFamily: fonts.caption,
   },
 });
