@@ -6,7 +6,7 @@ import * as ScreenOrientation from 'expo-screen-orientation';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEffect, useState } from 'react';
 import {
-  Image, Platform,
+  BackHandler, Image, Platform,
   Pressable,
   SafeAreaView, StatusBar, StyleSheet,
   Text,
@@ -125,6 +125,16 @@ export default function HomeScreen() {
     };
     fetchStoredMedia();
   }, []);
+
+  // Android back closes the open photo/video instead of leaving the app.
+  useEffect(() => {
+    if (!fullscreenItem) return;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      setFullscreenItem(null);
+      return true;
+    });
+    return () => subscription.remove();
+  }, [fullscreenItem]);
 
   const pickMedia = async () => {
     const hasPermission = await requestPermissions();
