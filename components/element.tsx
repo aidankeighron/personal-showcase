@@ -3,9 +3,8 @@ import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { WebView } from 'react-native-webview';
-import AppButton from './AppButton';
-import AppDialog from './AppDialog';
-import { Media } from '../util/constants';
+import ItemDialog from './ItemDialog';
+import { displaySize, Media } from '../util/constants';
 import { fonts, radius, space, useColors } from '../util/theme';
 
 
@@ -27,8 +26,7 @@ export default function MediaElement({index, item, mediaItems, setMediaItems, sa
   const router = useRouter();
   const c = useColors();
 
-  const itemWidth = item.rotation === 0 ? item.width : item.height;
-  const itemHeight = item.rotation === 0 ? item.height : item.width;
+  const {width: itemWidth, height: itemHeight} = displaySize(item);
 
   useEffect(() => {
     VideoThumbnails.getThumbnailAsync(item.uri, { time: 100 }).then(result => {
@@ -100,7 +98,10 @@ export default function MediaElement({index, item, mediaItems, setMediaItems, sa
   return (
     <Pressable
       style={[styles.mediaContainer, {backgroundColor: c.surface, height: (screenWidth/2 - 10) * itemHeight/itemWidth}]}
-      onLongPress={() => { setShowElementModal(true) }}
+      onLongPress={() => {
+        setOrder(index.toString());
+        setShowElementModal(true);
+      }}
       onPress={() => {
         if (item.type === 'website') {
           router.push({ pathname: '/webview', params: { uri: item.uri } });
@@ -113,18 +114,16 @@ export default function MediaElement({index, item, mediaItems, setMediaItems, sa
       <Animated.View style={{flex: 1, transform: [{scale}]}}>
         {displayMedia()}
       </Animated.View>
-      <AppDialog visible={showElementModal} onClose={() => setShowElementModal(false)}
-        input={{value: order, onChangeText: setOrder, keyboardType: 'number-pad'}}>
-        <AppButton title='Delete' variant='danger' onPress={() => {
+      <ItemDialog visible={showElementModal} position={order} onChangePosition={setOrder}
+        onClose={() => setShowElementModal(false)}
+        onReorder={() => {
+          handleReorder();
+          setShowElementModal(false);
+        }}
+        onDelete={() => {
           deleteItem();
           setShowElementModal(false);
         }} />
-        <AppButton onPress={() => { setShowElementModal(false) }} title='Cancel' variant='text' />
-        <AppButton title='Reorder' onPress={() => {
-          handleReorder();
-          setShowElementModal(false);
-        }} />
-      </AppDialog>
     </Pressable>
   );
 }

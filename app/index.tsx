@@ -15,7 +15,7 @@ import {
 import AppButton from '../components/AppButton';
 import AppDialog from '../components/AppDialog';
 import MediaElement from '../components/element';
-import { Media } from '../util/constants';
+import { displaySize, Media } from '../util/constants';
 import { fonts, radius, space, useColors } from '../util/theme';
 
 const MEDIA_KEY = '@MyPhotoGallery:mediaItems';
@@ -63,7 +63,10 @@ type FullscreenElementProps = {
 function FullscreenElement({item}: FullscreenElementProps) {
   const {width, height} = useWindowDimensions();
   const c = useColors();
-  const [rotate, setRotate] = useState<boolean>(item.type !== 'image');
+  const [rotate, setRotate] = useState<boolean>(() => {
+    const size = displaySize(item);
+    return size.width > size.height;
+  });
 
   useEffect(() => {
     if (rotate) {
@@ -215,7 +218,7 @@ const styles = StyleSheet.create({
   },
   actions: {
     flexDirection: 'row',
-    justifyContent: 'flex-end',
+    justifyContent: 'center',
     gap: space.sm,
     paddingHorizontal: space.lg,
     paddingVertical: space.xs,
